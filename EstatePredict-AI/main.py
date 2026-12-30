@@ -30,6 +30,10 @@ from src.eda import (
     generate_eda_report,
     run_eda_analysis,
 )
+from src.preprocessing import (
+    generate_preprocessing_report,
+    prepare_data_for_modeling,
+)
 
 # Configure root logger
 logging.basicConfig(
@@ -99,7 +103,19 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
         output_path=REPORTS_DIR / "eda_report.md",
     )
 
-    logger.info("Completed Stage 1 (Inspection), Stage 2 (Cleaning), and Stage 3 (EDA).")
+    # Step 4: Prepare leak-free train/test split and unfitted ColumnTransformer
+    prepared_data = prepare_data_for_modeling(
+        cleaned_df,
+        target_column=inspection["target_column"],
+    )
+    generate_preprocessing_report(
+        prepared_data,
+        output_path=REPORTS_DIR / "preprocessing_report.md",
+    )
+
+    logger.info(
+        "Completed Stages 1–4 (Inspection, Cleaning, EDA, and Preprocessing)."
+    )
     logger.info("Cleaned dataset saved to: %s", processed_path)
 
 
