@@ -31,6 +31,7 @@ from src.eda import (
     run_eda_analysis,
 )
 from src.preprocessing import (
+    display_split_summary,
     generate_preprocessing_report,
     prepare_data_for_modeling,
 )
@@ -108,6 +109,7 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
         cleaned_df,
         target_column=inspection["target_column"],
     )
+    display_split_summary(prepared_data)
     generate_preprocessing_report(
         prepared_data,
         output_path=REPORTS_DIR / "preprocessing_report.md",

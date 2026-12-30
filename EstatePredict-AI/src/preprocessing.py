@@ -41,14 +41,64 @@ def _validate_dataframe(df: pd.DataFrame) -> None:
         raise ValueError("Input DataFrame is empty.")
 
 
+def validate_target_series(y: pd.Series, target_column: str = "target") -> Dict[str, Any]:
+    """Validate that target house price values are numeric, finite, positive, and usable.
+
+    Args:
+        y: Target Series.
+        target_column: Name of the target column (for clear error messages).
+
+    Returns:
+        Dictionary of validated target diagnostics.
+
+    Raises:
+        TypeError: If `y` is not a pandas Series.
+        ValueError: If `y` is empty, non-numeric, contains NaN/inf, has values <= 0,
+            or has zero variance.
+    """
+    if not isinstance(y, pd.Series):
+        raise TypeError("Expected target `y` to be a pandas Series.")
+    if y.empty:
+        raise ValueError(f"Target '{target_column}' is empty.")
+    if not pd.api.types.is_numeric_dtype(y):
+        raise ValueError(f"Target '{target_column}' must be numeric, got dtype '{y.dtype}'.")
+
+    na_count = int(y.isna().sum())
+    if na_count > 0:
+        raise ValueError(f"Target '{target_column}' contains {na_count} missing (NaN) value(s).")
+
+    arr = y.to_numpy(dtype=float)
+    inf_count = int((~np.isfinite(arr)).sum())
+    if inf_count > 0:
+        raise ValueError(f"Target '{target_column}' contains {inf_count} infinite value(s).")
+
+    non_positive_count = int((arr <= 0).sum())
+    if non_positive_count > 0:
+        raise ValueError(
+            f"Target '{target_column}' contains {non_positive_count} non-positive value(s) (<= 0)."
+        )
+
+    if int(y.nunique()) <= 1:
+        raise ValueError(f"Target '{target_column}' has zero variance (all values identical).")
+
+    return {
+        "valid": True,
+        "count": int(len(y)),
+        "min": float(np.min(arr)),
+        "median": float(np.median(arr)),
+        "max": float(np.max(arr)),
+        "mean": float(np.mean(arr)),
+    }
+
+
 def split_features_and_target(
     df: pd.DataFrame,
     target_column: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, pd.Series, str]:
     """Identify the target price column and separate features (X) from target (y).
 
-    Drops any rows where the target value is missing so the target vector `y`
-    never contains NaNs. Does not mutate the input DataFrame.
+    Drops any rows where the target value is missing, non-finite, or non-positive,
+    then validates the resulting target Series. Does not mutate the input DataFrame.
 
     Args:
         df: Cleaned housing DataFrame.
@@ -60,7 +110,7 @@ def split_features_and_target(
     Raises:
         TypeError: If `df` is not a pandas DataFrame.
         KeyError: If `target_column` is missing from `df`.
-        ValueError: If target column cannot be identified or is non-numeric.
+        ValueError: If target column cannot be identified or has invalid values.
     """
     _validate_dataframe(df)
     resolved_target = target_column or detect_target_price_column(df)
@@ -74,11 +124,15 @@ def split_features_and_target(
 
     working = df.copy()
     working[resolved_target] = pd.to_numeric(working[resolved_target], errors="coerce")
-    valid_mask = working[resolved_target].notna()
+    valid_mask = (
+        working[resolved_target].notna()
+        & np.isfinite(working[resolved_target])
+        & (working[resolved_target] > 0)
+    )
     dropped = int((~valid_mask).sum())
     if dropped > 0:
         logger.warning(
-            "Dropped %d row(s) with non-numeric/missing target '%s'.",
+            "Dropped %d row(s) with missing, non-finite, or non-positive target '%s'.",
             dropped,
             resolved_target,
         )
@@ -86,9 +140,10 @@ def split_features_and_target(
 
     y = working[resolved_target].copy()
     X = working.drop(columns=[resolved_target]).copy()
+    validate_target_series(y, target_column=resolved_target)
 
     logger.info(
-        "Separated features X %s and target y '%s' (%d rows).",
+        "Separated features X %s and validated target y '%s' (%d rows).",
         X.shape,
         resolved_target,
         len(y),
@@ -241,27 +296,37 @@ def split_train_test(
     y: pd.Series,
     test_size: float = 0.2,
     random_state: int = 42,
+    target_column: str = "target",
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
-    """Split features and target into training and testing subsets BEFORE fitting.
+    """Split features and target into non-overlapping train and test subsets BEFORE fitting.
 
-    Splitting prior to fitting imputers, scalers, and encoders ensures that
-    test-set statistics never leak into the training pipeline.
+    Verifies:
+        - Target values are valid (`validate_target_series`).
+        - Training and testing indices have zero overlap.
+        - All input features are preserved identically in both splits.
+        - Row counts sum exactly to the original dataset size.
 
     Args:
-        X: Selected feature DataFrame.
+        X: Feature DataFrame.
         y: Target price Series.
-        test_size: Fraction of rows reserved for testing (0 < test_size < 1).
-        random_state: Seed for reproducible splits.
+        test_size: Fraction of rows reserved for testing (default 0.20 = 20%).
+        random_state: Seed for reproducible splits (default 42).
+        target_column: Name of target column for validation messages.
 
     Returns:
         Tuple `(X_train, X_test, y_train, y_test)`.
 
     Raises:
-        ValueError: If `test_size` is invalid or `X` and `y` lengths differ.
+        ValueError: If `test_size` is invalid, dataset is too small, or `X`/`y` mismatch.
+        RuntimeError: If overlap or feature-preservation verification fails.
     """
     _validate_dataframe(X)
+    validate_target_series(y, target_column=target_column)
+
     if len(X) != len(y):
         raise ValueError("`X` and `y` must have the same number of rows.")
+    if len(X) < 5:
+        raise ValueError("Dataset must have at least 5 rows to perform a train-test split.")
     if not (0.0 < test_size < 1.0):
         raise ValueError("`test_size` must be strictly between 0 and 1.")
 
@@ -270,15 +335,58 @@ def split_train_test(
         y,
         test_size=test_size,
         random_state=random_state,
+        shuffle=True,
     )
 
+    # Verify zero record overlap and full feature/index integrity
+    overlap_x = X_train.index.intersection(X_test.index)
+    overlap_y = y_train.index.intersection(y_test.index)
+    if len(overlap_x) > 0 or len(overlap_y) > 0:
+        raise RuntimeError("Train-test split integrity error: overlapping records detected.")
+    if not X_train.index.equals(y_train.index) or not X_test.index.equals(y_test.index):
+        raise RuntimeError("Train-test split integrity error: X and y indices are misaligned.")
+    if list(X_train.columns) != list(X.columns) or list(X_test.columns) != list(X.columns):
+        raise RuntimeError("Train-test split integrity error: feature columns were not preserved.")
+    if len(X_train) + len(X_test) != len(X):
+        raise RuntimeError("Train-test split integrity error: row counts do not sum to total.")
+
     logger.info(
-        "Split data into train (%d rows) and test (%d rows) with test_size=%.2f.",
+        "Split data into train (%d rows, %.1f%%) and test (%d rows, %.1f%%) "
+        "[test_size=%.2f, random_state=%d, overlap=0].",
         len(X_train),
+        len(X_train) / len(X) * 100.0,
         len(X_test),
+        len(X_test) / len(X) * 100.0,
         test_size,
+        random_state,
     )
     return X_train, X_test, y_train, y_test
+
+
+def display_split_summary(prepared_data: Dict[str, Any]) -> None:
+    """Display training and testing dataset sizes and split integrity checks."""
+    split = prepared_data["split_info"]
+    target = prepared_data["target_column"]
+    print("=" * 72)
+    print("TRAIN-TEST SPLIT SUMMARY")
+    print("=" * 72)
+    print(f"Target Column: {target} (valid={split['target_valid']})")
+    print(f"Total Records: {split['total_rows']:,}")
+    print(f"Training Set:  {split['train_rows']:,} rows ({split['train_percentage']:.1f}%) x {split['feature_count']} features")
+    print(f"Testing Set:   {split['test_rows']:,} rows ({split['test_percentage']:.1f}%) x {split['feature_count']} features")
+    print(f"Parameters:    test_size={split['test_size']}, random_state={split['random_state']}")
+    print(f"Overlap Check: {split['overlap_count']} overlapping records (PASS)")
+    print(
+        f"Train Target:  min={split['train_target_stats']['min']:,.2f}, "
+        f"median={split['train_target_stats']['median']:,.2f}, "
+        f"max={split['train_target_stats']['max']:,.2f}"
+    )
+    print(
+        f"Test Target:   min={split['test_target_stats']['min']:,.2f}, "
+        f"median={split['test_target_stats']['median']:,.2f}, "
+        f"max={split['test_target_stats']['max']:,.2f}"
+    )
+    print("=" * 72)
 
 
 def build_preprocessing_pipeline(
@@ -398,6 +506,7 @@ def prepare_data_for_modeling(
         y_full,
         test_size=test_size,
         random_state=random_state,
+        target_column=resolved_target,
     )
 
     feature_selection = select_model_features(
@@ -421,6 +530,11 @@ def prepare_data_for_modeling(
         categorical_features=feature_selection["categorical_features"],
     )
 
+    total_rows = int(len(X_train) + len(X_test))
+    overlap_count = int(len(X_train.index.intersection(X_test.index)))
+    train_target_stats = validate_target_series(y_train, target_column=resolved_target)
+    test_target_stats = validate_target_series(y_test, target_column=resolved_target)
+
     return {
         "X_train": X_train,
         "X_test": X_test,
@@ -430,10 +544,18 @@ def prepare_data_for_modeling(
         "feature_selection": feature_selection,
         "preprocessor": preprocessor,
         "split_info": {
+            "total_rows": total_rows,
             "train_rows": int(len(X_train)),
             "test_rows": int(len(X_test)),
+            "train_percentage": round(len(X_train) / total_rows * 100.0, 2),
+            "test_percentage": round(len(X_test) / total_rows * 100.0, 2),
+            "feature_count": int(len(selected_cols)),
             "test_size": test_size,
             "random_state": random_state,
+            "overlap_count": overlap_count,
+            "target_valid": True,
+            "train_target_stats": train_target_stats,
+            "test_target_stats": test_target_stats,
         },
     }
 
@@ -456,19 +578,30 @@ def generate_preprocessing_report(
     target = prepared_data["target_column"]
 
     lines = [
-        "# EstatePredict AI – Feature Preprocessing Report",
+        "# EstatePredict AI – Train-Test Split & Feature Preprocessing Report",
         "",
-        "## 1. Pipeline Configuration & Leakage Prevention",
-        f"- **Target Column (`y`):** `{target}`",
-        f"- **Train / Test Split:** {split['train_rows']:,} train rows / {split['test_rows']:,} test rows "
-        f"(`test_size={split['test_size']}`, `random_state={split['random_state']}`)",
+        "## 1. Train-Test Split Documentation & Integrity Checks",
+        "",
+        "| Split Property | Value |",
+        "| --- | --- |",
+        f"| Target Column (`y`) | `{target}` (validated: finite, positive, non-constant) |",
+        f"| Total Records | {split['total_rows']:,} |",
+        f"| Training Set Size | {split['train_rows']:,} rows ({split['train_percentage']:.1f}%) × {split['feature_count']} features |",
+        f"| Testing Set Size | {split['test_rows']:,} rows ({split['test_percentage']:.1f}%) × {split['feature_count']} features |",
+        f"| `test_size` | {split['test_size']} |",
+        f"| `random_state` | {split['random_state']} |",
+        f"| Overlapping Records | {split['overlap_count']} (verified disjoint) |",
+        f"| Train Target Range (Min / Median / Max) | {split['train_target_stats']['min']:,.2f} / {split['train_target_stats']['median']:,.2f} / {split['train_target_stats']['max']:,.2f} |",
+        f"| Test Target Range (Min / Median / Max) | {split['test_target_stats']['min']:,.2f} / {split['test_target_stats']['median']:,.2f} / {split['test_target_stats']['max']:,.2f} |",
+        "",
+        "## 2. Pipeline Configuration & Leakage Prevention",
         "- **Data Leakage Prevention:** Train/test split is performed **before** feature selection statistics "
         "and before fitting any imputer, scaler, or encoder. The `ColumnTransformer` is returned unfitted "
         "for integration into a Scikit-learn `Pipeline` fitted solely on `X_train`.",
         "- **Numerical Preprocessing:** `SimpleImputer(strategy='median')` → `StandardScaler()`",
         "- **Categorical Preprocessing:** `SimpleImputer(strategy='most_frequent')` → `OneHotEncoder(handle_unknown='ignore', sparse_output=False)`",
         "",
-        f"## 2. Selected Numerical Features ({len(fs['numeric_features'])})",
+        f"## 3. Selected Numerical Features ({len(fs['numeric_features'])})",
         "",
     ]
 
@@ -480,7 +613,7 @@ def generate_preprocessing_report(
     else:
         lines.append("No numerical features selected.")
 
-    lines.extend(["", f"## 3. Selected Categorical Features ({len(fs['categorical_features'])})", ""])
+    lines.extend(["", f"## 4. Selected Categorical Features ({len(fs['categorical_features'])})", ""])
     if fs["categorical_features"]:
         lines.append("| Feature | Selection Rationale |")
         lines.append("| --- | --- |")
@@ -489,7 +622,7 @@ def generate_preprocessing_report(
     else:
         lines.append("No categorical features selected.")
 
-    lines.extend(["", f"## 4. Excluded Columns ({len(fs['excluded_features'])})", ""])
+    lines.extend(["", f"## 5. Excluded Columns ({len(fs['excluded_features'])})", ""])
     if fs["excluded_features"]:
         lines.append("| Column | Reason for Exclusion |")
         lines.append("| --- | --- |")
