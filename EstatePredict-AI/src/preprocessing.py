@@ -22,7 +22,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from src.data_loader import detect_target_price_column
+from src.data_loader import detect_target_price_column, validate_dataframe
 
 logger = logging.getLogger(__name__)
 
@@ -33,12 +33,7 @@ CATEGORICAL_CODE_KEYWORDS = ("zip", "zipcode", "postal", "postcode", "region_cod
 ARTIFACT_COLUMNS = {"has_extreme_outlier"}
 
 
-def _validate_dataframe(df: pd.DataFrame) -> None:
-    """Validate that the input is a non-empty pandas DataFrame."""
-    if not isinstance(df, pd.DataFrame):
-        raise TypeError("Expected `df` to be a pandas DataFrame.")
-    if df.empty:
-        raise ValueError("Input DataFrame is empty.")
+_validate_dataframe = validate_dataframe
 
 
 def validate_target_series(y: pd.Series, target_column: str = "target") -> Dict[str, Any]:
@@ -520,10 +515,11 @@ def prepare_data_for_modeling(
     X_train = X_train_all[selected_cols].copy()
     X_test = X_test_all[selected_cols].copy()
 
-    # Cast coded categorical columns (e.g., integer ZIP codes) to string consistently
+    # Cast categorical columns (including integer ZIP codes) to str consistently,
+    # preserving np.nan so OneHotEncoder categories match string UI inputs at inference.
     for col in feature_selection["categorical_features"]:
-        X_train[col] = X_train[col].astype("object")
-        X_test[col] = X_test[col].astype("object")
+        X_train[col] = X_train[col].where(X_train[col].isna(), X_train[col].astype(str)).astype("object")
+        X_test[col] = X_test[col].where(X_test[col].isna(), X_test[col].astype(str)).astype("object")
 
     preprocessor = build_preprocessing_pipeline(
         numeric_features=feature_selection["numeric_features"],

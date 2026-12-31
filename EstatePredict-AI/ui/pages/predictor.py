@@ -16,6 +16,7 @@ import streamlit as st
 
 from src.prediction import predict_house_price, validate_input_features
 from ui.layout import (
+    format_feature_label,
     render_empty_state,
     render_model_unavailable_notice,
     render_section_header,
@@ -25,9 +26,7 @@ from ui.state import load_cleaned_dataset
 SELECT_PLACEHOLDER = "— Select an option —"
 
 
-def _format_label(column_name: str) -> str:
-    """Convert a raw column name into a clean, human-readable field label."""
-    return column_name.replace("_", " ").strip().title()
+_format_label = format_feature_label
 
 
 def _extract_encoder_categories(
@@ -335,12 +334,12 @@ def render(model_status: Dict[str, Any]) -> None:
             submitted = st.form_submit_button(
                 "✨ Predict House Price",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             )
         with btn_col2:
             reset_clicked = st.form_submit_button(
                 "↺ Reset Form",
-                use_container_width=True,
+                width="stretch",
             )
 
     if reset_clicked:
@@ -442,7 +441,7 @@ def render(model_status: Dict[str, Any]) -> None:
                     for k, v in result["entered_inputs"].items()
                 ]
             )
-            st.dataframe(details_df, use_container_width=True, hide_index=True)
+            st.dataframe(details_df, width="stretch", hide_index=True)
 
         with note_col:
             st.markdown("##### ℹ️ Valuation Disclaimer")
@@ -469,7 +468,7 @@ def render(model_status: Dict[str, Any]) -> None:
                     data=_build_text_summary(result),
                     file_name="estatepredict_estimate.txt",
                     mime="text/plain",
-                    use_container_width=True,
+                    width="stretch",
                 )
             with dl_col2:
                 st.download_button(
@@ -477,5 +476,5 @@ def render(model_status: Dict[str, Any]) -> None:
                     data=_build_csv_summary(result),
                     file_name="estatepredict_estimate.csv",
                     mime="text/csv",
-                    use_container_width=True,
+                    width="stretch",
                 )

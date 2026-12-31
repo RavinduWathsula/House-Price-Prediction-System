@@ -1,6 +1,5 @@
 """Page 5: Model Performance – real test metrics, residual diagnostics & training metadata."""
 
-from pathlib import Path
 from typing import Any, Dict
 import html
 
@@ -28,7 +27,7 @@ def _render_diagnostic_chart(chart_stem: str, caption: str) -> None:
     if html_path.exists():
         components.html(html_path.read_text(encoding="utf-8"), height=520, scrolling=True)
     elif png_path.exists():
-        st.image(str(png_path), caption=caption, use_container_width=True)
+        st.image(str(png_path), caption=caption, width="stretch")
     else:
         render_empty_state(
             title=f"{caption} Not Generated Yet",
@@ -144,7 +143,7 @@ def render(model_status: Dict[str, Any]) -> None:
                     ],
                 }
             )
-            st.dataframe(comp_df, use_container_width=True, hide_index=True)
+            st.dataframe(comp_df, width="stretch", hide_index=True)
         else:
             render_empty_state(
                 title="Comparison Table Unavailable",
@@ -183,7 +182,7 @@ def render(model_status: Dict[str, Any]) -> None:
             )
             fig.update_layout(yaxis={"categoryorder": "total ascending"})
             apply_dark_plotly_theme(fig)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         else:
             render_empty_state(
                 title="Coefficients Not Available",

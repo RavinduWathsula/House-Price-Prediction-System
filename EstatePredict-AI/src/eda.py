@@ -23,17 +23,12 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from src.data_loader import detect_target_price_column, load_csv_data
+from src.data_loader import detect_target_price_column, load_csv_data, validate_dataframe
 
 logger = logging.getLogger(__name__)
 
 
-def _validate_dataframe(df: pd.DataFrame) -> None:
-    """Validate that the input is a non-empty pandas DataFrame."""
-    if not isinstance(df, pd.DataFrame):
-        raise TypeError("Expected input to be a pandas DataFrame.")
-    if df.empty:
-        raise ValueError("Input DataFrame is empty.")
+_validate_dataframe = validate_dataframe
 
 
 def _find_first_matching_column(

@@ -9,6 +9,7 @@ import streamlit as st
 from src.eda import detect_eda_columns
 from ui.layout import (
     COLORS,
+    format_feature_label,
     render_empty_state,
     render_kpi_card,
     render_section_header,
@@ -16,8 +17,7 @@ from ui.layout import (
 from ui.state import load_cleaned_dataset
 
 
-def _format_label(col_name: str) -> str:
-    return col_name.replace("_", " ").strip().title()
+_format_label = format_feature_label
 
 
 def render(model_status: Dict[str, Any]) -> None:
@@ -258,11 +258,11 @@ def render(model_status: Dict[str, Any]) -> None:
             data=filtered_df.to_csv(index=False),
             file_name="filtered_housing_properties.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
     st.caption(
         f"Displaying rows **{start_idx + 1:,}–{end_idx:,}** of **{total_rows:,}** matching properties "
         f"(Page {int(current_page)} of {total_pages})."
     )
-    st.dataframe(page_df, use_container_width=True, height=460)
+    st.dataframe(page_df, width="stretch", height=460)

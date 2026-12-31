@@ -132,4 +132,4 @@ def render(model_status: Dict[str, Any]) -> None:
             },
         ]
     )
-    st.dataframe(stages_df, use_container_width=True, hide_index=True)
+    st.dataframe(stages_df, width="stretch", hide_index=True)

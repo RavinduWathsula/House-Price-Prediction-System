@@ -337,6 +337,11 @@ def apply_custom_branding() -> None:
     )
 
 
+def format_feature_label(column_name: str) -> str:
+    """Convert a snake_case column name into a clean, readable UI label."""
+    return column_name.replace("_", " ").strip().title()
+
+
 def render_brand_header() -> None:
     """Render the clean, executive hero header banner."""
     st.markdown(

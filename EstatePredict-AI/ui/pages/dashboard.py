@@ -140,7 +140,7 @@ def render(model_status: Dict[str, Any]) -> None:
                     color_discrete_sequence=[COLORS["purple"]],
                 )
                 apply_dark_plotly_theme(fig)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             else:
                 render_empty_state(
                     title="Target Price Column Not Identified",

@@ -18,6 +18,7 @@ from src.data_loader import (
     detect_target_price_column,
     load_csv_data,
     save_csv_data,
+    validate_dataframe,
 )
 
 logger = logging.getLogger(__name__)
@@ -39,12 +40,7 @@ PLACEHOLDER_NULL_TOKENS = {
 }
 
 
-def _validate_dataframe(df: pd.DataFrame) -> None:
-    """Validate that the input is a non-empty pandas DataFrame."""
-    if not isinstance(df, pd.DataFrame):
-        raise TypeError("Expected input to be a pandas DataFrame.")
-    if df.empty:
-        raise ValueError("Input DataFrame is empty.")
+_validate_dataframe = validate_dataframe
 
 
 def capture_dataset_snapshot(
@@ -450,6 +446,7 @@ def handle_missing_values(
     categorical_strategy: str = "mode",
     drop_column_threshold: float = 0.60,
     add_missing_indicators: bool = False,
+    impute_features: bool = True,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """Handle missing values reproducibly without fabricating target house prices.
 
@@ -514,6 +511,13 @@ def handle_missing_values(
         cleaned = cleaned.drop(columns=list(log["dropped_columns"].keys()))
         logger.info("Dropped %d high-missingness column(s).", len(log["dropped_columns"]))
 
+    if not impute_features:
+        logger.info(
+            "Skipped pre-split feature imputation (impute_features=False) so "
+            "Scikit-learn Pipeline imputers learn strictly from X_train."
+        )
+        return cleaned, log
+
     # 3. Impute remaining numerical features
     numeric_cols = [
         c for c in cleaned.select_dtypes(include=[np.number]).columns if c != target_column
@@ -555,7 +559,7 @@ def handle_missing_values(
         else:
             fill_value = "Unknown"
 
-        if pd.api.types.is_categorical_dtype(cleaned[col]) and fill_value not in cleaned[col].cat.categories:
+        if isinstance(cleaned[col].dtype, pd.CategoricalDtype) and fill_value not in cleaned[col].cat.categories:
             cleaned[col] = cleaned[col].cat.add_categories([fill_value])
 
         cleaned[col] = cleaned[col].fillna(fill_value)
@@ -690,6 +694,7 @@ def clean_dataset(
     categorical_impute_strategy: str = "mode",
     drop_column_threshold: float = 0.60,
     outlier_method: str = "flag_iqr",
+    impute_features: bool = True,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """Run the complete, reproducible data-cleaning pipeline on a raw dataset.
 
@@ -734,6 +739,7 @@ def clean_dataset(
         numeric_strategy=numeric_impute_strategy,
         categorical_strategy=categorical_impute_strategy,
         drop_column_threshold=drop_column_threshold,
+        impute_features=impute_features,
     )
     working_df, outlier_log = handle_outliers(
         working_df,

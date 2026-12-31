@@ -13,6 +13,14 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
+def validate_dataframe(df: pd.DataFrame) -> None:
+    """Validate that the input is a non-empty pandas DataFrame."""
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("Expected input to be a pandas DataFrame.")
+    if df.empty:
+        raise ValueError("Input DataFrame is empty.")
+
+
 def find_raw_datasets(raw_dir: Union[str, Path]) -> List[Path]:
     """Return a sorted list of CSV files found in the raw data directory.
 

@@ -123,7 +123,7 @@ def render(model_status: Dict[str, Any]) -> None:
                 "Unique Values": [int(df[c].nunique(dropna=True)) for c in df.columns],
             }
         )
-        st.dataframe(schema_df, use_container_width=True, hide_index=True)
+        st.dataframe(schema_df, width="stretch", hide_index=True)
 
     if not target or target not in df.columns:
         render_empty_state(
@@ -162,7 +162,7 @@ def render(model_status: Dict[str, Any]) -> None:
             annotation_text=f"Median: {median_price:,.0f}",
         )
         apply_dark_plotly_theme(fig_hist)
-        st.plotly_chart(fig_hist, use_container_width=True)
+        st.plotly_chart(fig_hist, width="stretch")
 
     with d_col2:
         fig_box = px.box(
@@ -172,7 +172,7 @@ def render(model_status: Dict[str, Any]) -> None:
             color_discrete_sequence=[COLORS["indigo"]],
         )
         apply_dark_plotly_theme(fig_box)
-        st.plotly_chart(fig_box, use_container_width=True)
+        st.plotly_chart(fig_box, width="stretch")
 
     # 3. Price Comparisons Across Available Categories & Living Area
     st.markdown("#### Category & Attribute Comparisons")
@@ -208,7 +208,7 @@ def render(model_status: Dict[str, Any]) -> None:
             )
             fig_cat.update_layout(yaxis={"categoryorder": "total ascending"})
             apply_dark_plotly_theme(fig_cat)
-            st.plotly_chart(fig_cat, use_container_width=True)
+            st.plotly_chart(fig_cat, width="stretch")
         else:
             render_empty_state(
                 title="No Comparable Categories Available",
@@ -227,7 +227,7 @@ def render(model_status: Dict[str, Any]) -> None:
                 color_discrete_sequence=[COLORS["cyan"]],
             )
             apply_dark_plotly_theme(fig_scatter)
-            st.plotly_chart(fig_scatter, use_container_width=True)
+            st.plotly_chart(fig_scatter, width="stretch")
         else:
             render_empty_state(
                 title="Living Area Column Not Found",
@@ -257,7 +257,7 @@ def render(model_status: Dict[str, Any]) -> None:
             )
             fig_heat.update_layout(title="Correlation Heatmap", height=500)
             apply_dark_plotly_theme(fig_heat)
-            st.plotly_chart(fig_heat, use_container_width=True)
+            st.plotly_chart(fig_heat, width="stretch")
 
         with corr_c2:
             if target in corr_matrix.columns:
@@ -281,7 +281,7 @@ def render(model_status: Dict[str, Any]) -> None:
                 )
                 fig_rank.update_layout(height=500)
                 apply_dark_plotly_theme(fig_rank)
-                st.plotly_chart(fig_rank, use_container_width=True)
+                st.plotly_chart(fig_rank, width="stretch")
 
     # 5. Saved EDA Report Viewer
     eda_report_path = REPORTS_DIR / "eda_report.md"

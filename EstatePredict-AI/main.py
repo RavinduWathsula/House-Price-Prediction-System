@@ -112,8 +112,14 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
     )
 
     # Step 4: Prepare leak-free train/test split and unfitted ColumnTransformer
+    # Clean without pre-split feature imputation so SimpleImputer fits strictly on X_train
+    modeling_df, _ = clean_dataset(
+        raw_df,
+        target_column=inspection["target_column"],
+        impute_features=False,
+    )
     prepared_data = prepare_data_for_modeling(
-        cleaned_df,
+        modeling_df,
         target_column=inspection["target_column"],
     )
     display_split_summary(prepared_data)

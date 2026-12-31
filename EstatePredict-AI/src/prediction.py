@@ -196,7 +196,9 @@ def validate_input_features(
 
     for col in categorical_features or []:
         if col in aligned.columns:
-            aligned[col] = aligned[col].astype("object")
+            aligned[col] = aligned[col].where(
+                aligned[col].isna(), aligned[col].astype(str)
+            ).astype("object")
 
     return aligned
 
