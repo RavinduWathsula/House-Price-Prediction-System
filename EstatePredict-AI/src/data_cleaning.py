@@ -227,7 +227,9 @@ def convert_data_types(
         else [
             col
             for col in converted.columns
-            if "date" in col.lower() and not pd.api.types.is_datetime64_any_dtype(converted[col])
+            if "date" in col.lower()
+            and not pd.api.types.is_numeric_dtype(converted[col])
+            and not pd.api.types.is_datetime64_any_dtype(converted[col])
         ]
     )
 

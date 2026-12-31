@@ -15,7 +15,6 @@ from ui.layout import (
     render_sidebar,
 )
 from ui.pages import (
-    about,
     analytics,
     dashboard,
     explorer,
@@ -30,7 +29,6 @@ PAGE_ROUTES: Dict[str, Callable[[Dict[str, Any]], None]] = {
     "Property Explorer": explorer.render,
     "Dataset Analytics": analytics.render,
     "Model Performance": performance.render,
-    "About Project": about.render,
 }
 
 

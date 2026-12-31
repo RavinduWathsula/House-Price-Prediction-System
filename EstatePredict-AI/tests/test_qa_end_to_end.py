@@ -280,7 +280,6 @@ class TestEstatePredictQA(unittest.TestCase):
             "Property Explorer",
             "Dataset Analytics",
             "Model Performance",
-            "About Project",
         ]
         for page in pages:
             at.sidebar.radio[0].set_value(page).run()

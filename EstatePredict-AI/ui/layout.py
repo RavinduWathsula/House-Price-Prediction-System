@@ -28,7 +28,6 @@ PAGE_ICONS = {
     "Property Explorer": "🏡",
     "Dataset Analytics": "📈",
     "Model Performance": "🎯",
-    "About Project": "ℹ️",
 }
 
 

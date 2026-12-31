@@ -29,13 +29,15 @@ NAVIGATION_PAGES = [
     "Property Explorer",
     "Dataset Analytics",
     "Model Performance",
-    "About Project",
 ]
 
 
 def init_session_state() -> None:
     """Initialize only the minimal session state keys needed by the application."""
-    if "active_page" not in st.session_state:
+    if (
+        "active_page" not in st.session_state
+        or st.session_state["active_page"] not in NAVIGATION_PAGES
+    ):
         st.session_state["active_page"] = NAVIGATION_PAGES[0]
 
 
