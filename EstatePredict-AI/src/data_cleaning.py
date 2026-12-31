@@ -372,8 +372,8 @@ def check_and_handle_impossible_values(
     non_neg = set(non_negative_columns or [])
 
     if not strictly_pos and not non_neg:
-        positive_keywords = ("sqft", "living", "area", "lot", "size", "floor_area")
-        non_neg_keywords = ("bed", "bath", "room", "floor", "garage", "parking", "age", "view", "waterfront")
+        positive_keywords = ("sqft_living", "sqft_lot", "sqft_above", "living", "lot_size", "floor_area")
+        non_neg_keywords = ("bed", "bath", "room", "floor", "garage", "parking", "age", "view", "waterfront", "basement", "porch", "deck")
 
         for col in numeric_cols:
             if col == target_column:

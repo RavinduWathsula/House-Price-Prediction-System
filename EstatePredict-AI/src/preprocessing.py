@@ -149,7 +149,7 @@ def split_features_and_target(
 def select_model_features(
     X: pd.DataFrame,
     max_missing_ratio: float = 0.40,
-    max_categorical_cardinality: int = 50,
+    max_categorical_cardinality: int = 100,
     explicit_drop_columns: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Select useful numerical and categorical features from available columns.
@@ -469,7 +469,7 @@ def prepare_data_for_modeling(
     test_size: float = 0.2,
     random_state: int = 42,
     max_missing_ratio: float = 0.40,
-    max_categorical_cardinality: int = 50,
+    max_categorical_cardinality: int = 100,
     explicit_drop_columns: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Prepare train/test splits and an unfitted preprocessing pipeline without leakage.

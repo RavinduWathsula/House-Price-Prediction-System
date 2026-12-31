@@ -58,6 +58,18 @@ CHARTS_DIR = PROJECT_ROOT / "outputs" / "charts"
 REPORTS_DIR = PROJECT_ROOT / "outputs" / "reports"
 
 
+KNOWN_DATASET_METADATA = {
+    "kc_house_data.csv": {
+        "name": "King County House Sales (USA)",
+        "source": "OpenML ID 42731 (King County Department of Assessments public records)",
+        "geographic_market": "King County, Washington, USA (Seattle metro area, May 2014 – May 2015)",
+        "currency": "USD ($)",
+        "target_price_unit": "US Dollars (USD)",
+        "license": "CC0: Public Domain",
+    },
+}
+
+
 def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
     """Execute the implemented EstatePredict AI pipeline stages.
 
@@ -77,6 +89,20 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
         raw_data_path = available[0]
 
     logger.info("Starting EstatePredict AI pipeline using: %s", raw_data_path)
+    meta = dict(
+        KNOWN_DATASET_METADATA.get(
+            raw_data_path.name.lower(),
+            {
+                "name": raw_data_path.stem,
+                "source": "Local CSV in data/raw/",
+                "geographic_market": "Original dataset geographic market",
+                "currency": "Dataset Currency",
+                "target_price_unit": "Original dataset price units",
+                "license": "See dataset source",
+            },
+        )
+    )
+    meta["file_name"] = raw_data_path.name
 
     # Step 1: Load and inspect raw dataset (never modified on disk)
     raw_df = load_csv_data(raw_data_path)
@@ -85,7 +111,7 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
     generate_inspection_report(
         inspection,
         output_path=REPORTS_DIR / "dataset_inspection_report.md",
-        dataset_metadata={"file_name": raw_data_path.name},
+        dataset_metadata=meta,
     )
 
     # Step 2: Clean dataset, save to data/processed/, and generate cleaning report
@@ -140,9 +166,14 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
         target_column=prepared_data["target_column"],
     )
 
-    # Enrich metadata with dataset file info before saving
+    # Enrich metadata with dataset file, market, and currency info before saving
     training_info["dataset_info"]["raw_file_name"] = raw_data_path.name
     training_info["dataset_info"]["processed_file_name"] = processed_path.name
+    training_info["dataset_info"]["geographic_market"] = meta["geographic_market"]
+    training_info["dataset_info"]["source"] = meta["source"]
+    training_info["dataset_info"]["license"] = meta["license"]
+    training_info["currency"] = meta["currency"]
+    training_info["target_price_unit"] = meta["target_price_unit"]
 
     # Step 6: Evaluate trained model on held-out test data & generate diagnostics
     evaluation_output = run_model_evaluation(
@@ -151,6 +182,8 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
         y_test=prepared_data["y_test"],
         charts_dir=CHARTS_DIR,
         report_output_path=REPORTS_DIR / "model_evaluation_report.md",
+        currency_label=meta["currency"],
+        geographic_market=meta["geographic_market"],
         train_metrics=training_info["evaluation_metrics"]["train"],
     )
     training_info["evaluation_metrics"]["test"] = evaluation_output["evaluation_results"]["metrics"]
