@@ -30,6 +30,13 @@ from src.eda import (
     generate_eda_report,
     run_eda_analysis,
 )
+from src.evaluation import run_model_evaluation
+from src.model_training import (
+    save_model,
+    save_training_metadata,
+    train_model,
+)
+from src.prediction import verify_model_persistence
 from src.preprocessing import (
     display_split_summary,
     generate_preprocessing_report,
@@ -115,10 +122,57 @@ def run_pipeline(raw_data_filename: Optional[str] = None) -> None:
         output_path=REPORTS_DIR / "preprocessing_report.md",
     )
 
+    # Step 5: Train integrated Linear Regression Pipeline on training data only
+    fitted_pipeline, training_info = train_model(
+        X_train=prepared_data["X_train"],
+        y_train=prepared_data["y_train"],
+        preprocessor=prepared_data["preprocessor"],
+        X_test=prepared_data["X_test"],
+        y_test=prepared_data["y_test"],
+        feature_selection=prepared_data["feature_selection"],
+        split_info=prepared_data["split_info"],
+        target_column=prepared_data["target_column"],
+    )
+
+    # Enrich metadata with dataset file info before saving
+    training_info["dataset_info"]["raw_file_name"] = raw_data_path.name
+    training_info["dataset_info"]["processed_file_name"] = processed_path.name
+
+    # Step 6: Evaluate trained model on held-out test data & generate diagnostics
+    evaluation_output = run_model_evaluation(
+        fitted_pipeline=fitted_pipeline,
+        X_test=prepared_data["X_test"],
+        y_test=prepared_data["y_test"],
+        charts_dir=CHARTS_DIR,
+        report_output_path=REPORTS_DIR / "model_evaluation_report.md",
+        train_metrics=training_info["evaluation_metrics"]["train"],
+    )
+    training_info["evaluation_metrics"]["test"] = evaluation_output["evaluation_results"]["metrics"]
+
+    # Step 7: Persist fitted Pipeline + metadata and verify save/load consistency
+    model_path = save_model(
+        fitted_pipeline,
+        MODELS_DIR / "linear_regression_pipeline.joblib",
+    )
+    metadata_path = save_training_metadata(
+        training_info,
+        MODELS_DIR / "linear_regression_metadata.json",
+    )
+    sample_X = prepared_data["X_test"].head(min(25, len(prepared_data["X_test"])))
+    persistence_check = verify_model_persistence(
+        fitted_pipeline=fitted_pipeline,
+        sample_X=sample_X,
+        model_path=model_path,
+    )
+
     logger.info(
-        "Completed Stages 1–4 (Inspection, Cleaning, EDA, and Preprocessing)."
+        "Completed Stages 1–7 (Inspection, Cleaning, EDA, Preprocessing, Training, Evaluation, Persistence)."
     )
     logger.info("Cleaned dataset saved to: %s", processed_path)
+    logger.info("Trained Pipeline saved to: %s", model_path)
+    logger.info("Training metadata saved to: %s", metadata_path)
+    logger.info("Persistence verification: %s", persistence_check)
+    logger.info("Evaluation report saved to: %s", evaluation_output["report_path"])
 
 
 if __name__ == "__main__":

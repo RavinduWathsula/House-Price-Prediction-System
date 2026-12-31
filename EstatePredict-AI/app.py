@@ -7,10 +7,15 @@ All machine learning, preprocessing, and prediction logic belongs in `src/`.
 from pathlib import Path
 import streamlit as st
 
-from src.model_training import load_model
+from src.prediction import (
+    CorruptedModelError,
+    ModelNotFoundError,
+    load_prediction_bundle,
+)
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
-DEFAULT_MODEL_PATH = MODELS_DIR / "house_price_model.joblib"
+DEFAULT_MODEL_PATH = MODELS_DIR / "linear_regression_pipeline.joblib"
+DEFAULT_METADATA_PATH = MODELS_DIR / "linear_regression_metadata.json"
 
 
 def configure_page() -> None:
@@ -54,18 +59,25 @@ def render_prediction_placeholder() -> None:
     st.header("House Price Prediction")
 
     try:
-        load_model(DEFAULT_MODEL_PATH)
-        st.info(
-            "A model file was found, but the prediction workflow in "
-            "`src/prediction.py` is not implemented yet."
+        _pipeline, metadata = load_prediction_bundle(
+            DEFAULT_MODEL_PATH,
+            DEFAULT_METADATA_PATH,
         )
-    except FileNotFoundError:
+        st.success(
+            f"Loaded trained `{metadata.get('model_name', 'LinearRegression')}` pipeline "
+            f"(trained: {metadata.get('training_date', 'unknown')}, "
+            f"currency: {metadata.get('currency', 'not specified')})."
+        )
+        st.info(
+            "Interactive property input form will be wired to `src/prediction.predict_house_price()` next."
+        )
+    except ModelNotFoundError:
         st.warning(
             "No trained model is available yet. Train and save a model via "
-            "`main.py` before running predictions."
+            "`python main.py` before running predictions."
         )
-    except RuntimeError as exc:
-        st.error(f"Could not load model artifact: {exc}")
+    except CorruptedModelError as exc:
+        st.error(f"Saved model or metadata file appears corrupted: {exc}")
 
 
 def render_eda_placeholder() -> None:

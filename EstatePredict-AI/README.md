@@ -56,9 +56,20 @@ EstatePredict-AI/
   ```bash
   python main.py
   ```
+- **Run model persistence unit tests:**
+  ```bash
+  python -m unittest discover -s tests -v
+  ```
 - **Launch the Streamlit UI:**
   ```bash
   streamlit run app.py
   ```
 
-> **Note:** This repository currently contains the initialized modular project structure. Core ML stages will be implemented incrementally without generating placeholder or fake predictions.
+## Model Persistence & Inference
+
+EstatePredict AI persists the **entire fitted Scikit-learn `Pipeline`** (both the `ColumnTransformer` preprocessor and the `LinearRegression` model) as a single artifact so new property inputs always undergo the exact same transformations learned during training—without ever refitting the model during user predictions:
+
+- **Serialized Pipeline:** `models/linear_regression_pipeline.joblib` (saved with `joblib.dump`, loaded safely via `src.prediction.load_trained_pipeline()`).
+- **Model Metadata Sidecar:** `models/linear_regression_metadata.json` storing `model_name`, `training_date`, `dataset_info`, `feature_names` (`input_features`, `numeric_features`, `categorical_features`), `evaluation_metrics` (train & test MAE, MSE, RMSE, R²), `currency`, and `target_price_unit`.
+- **Graceful Error Handling:** `load_trained_pipeline()` and `load_model_metadata()` check file existence, file size, deserialization integrity, and fitted estimator attributes, raising `ModelNotFoundError` for missing files and `CorruptedModelError` for empty, truncated, or corrupted artifacts.
+- **Save/Load Consistency Verification:** `verify_model_persistence()` compares predictions made before saving against predictions made after reloading with `np.allclose(..., rtol=1e-9, atol=1e-9)`, and `tests/test_model_persistence.py` verifies save/load consistency, unseen category handling, and missing/corrupted artifact handling.
