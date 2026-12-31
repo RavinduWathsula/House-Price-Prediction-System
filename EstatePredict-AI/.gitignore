@@ -1,29 +1,47 @@
-# Python bytecode and caches
+# Python bytecode, build artifacts, and caches
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
+build/
+dist/
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
 
 # Virtual environments
 .venv/
 venv/
 env/
+ENV/
 
-# IDE / Editor settings
+# IDE & Editor settings
 .vscode/
 .idea/
 *.swp
+*.swo
 
 # OS generated files
 .DS_Store
 Thumbs.db
 
-# Environment variables & secrets
+# Secrets & credentials (NEVER commit secrets)
 .env
-.env.local
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+*credentials*.json
+
+# Temporary files & logs
+*.log
+*.tmp
+*.bak
 
 # Datasets, trained models, and generated outputs (keep folder structure via .gitkeep)
+# Note: For Streamlit Community Cloud deployment with a lightweight trained model,
+# you may selectively track `models/linear_regression_pipeline.joblib` and
+# `models/linear_regression_metadata.json` (e.g., via `git add -f`).
 data/raw/*
 !data/raw/.gitkeep
 data/processed/*
@@ -34,6 +52,3 @@ outputs/charts/*
 !outputs/charts/.gitkeep
 outputs/reports/*
 !outputs/reports/.gitkeep
-
-# Logs
-*.log
