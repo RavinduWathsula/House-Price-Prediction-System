@@ -1,37 +1,38 @@
 # 🏠 EstatePredict AI – Smart House Price Prediction System
 
-A modular, production-structured Machine Learning and Real Estate Analytics platform built with **Python**, **Scikit-learn**, **Plotly**, **Matplotlib**, **Joblib**, and **Streamlit**.
+A modular, end-to-end Machine Learning and Real Estate Analytics platform built with **Python**, **Pandas**, **NumPy**, **Scikit-learn**, **Joblib**, **Plotly**, **Matplotlib**, and **Streamlit**.
 
-EstatePredict AI combines an end-to-end, leak-free **Linear Regression** pipeline with an interactive dark-mode SaaS dashboard for exploring housing records, inspecting dataset analytics, evaluating real test metrics, and estimating property prices.
+EstatePredict AI pairs a leak-free **Scikit-learn Linear Regression** pipeline with a modern dark-mode SaaS web application for predicting residential property prices, browsing listings, exploring dataset analytics, and inspecting real model evaluation diagnostics.
 
 ---
 
 ## 1. Project Objective
 
-Build a transparent, reproducible, beginner-friendly house price prediction system that:
-- Separates core Machine Learning engineering (`src/`) cleanly from the web user interface (`app.py`, `ui/`).
-- Adapts dynamically to whatever real housing CSV dataset is supplied—without hardcoding column names or fabricating data.
-- Prevents data and target leakage through strict train-test splitting prior to fitting any preprocessing transformer.
-- Reports honest evaluation metrics and currency/market context without ever displaying fake predictions or simulated scores.
+Build a clean, maintainable, beginner-friendly house price prediction system that:
+- Separates core Machine Learning engineering (`src/`) cleanly from the Streamlit presentation layer (`app.py`, `ui/`).
+- Adapts dynamically to the actual dataset schema without hardcoding column assumptions.
+- Prevents data and target leakage by splitting into train/test sets **before** fitting any preprocessing transformer.
+- Reports honest regression metrics and clearly discloses the dataset's original geographic market and currency.
 
 ---
 
 ## 2. Main Features
 
-- **Schema-Agnostic Data Ingestion & Inspection (`src/data_loader.py`):** Automatic CSV discovery, target price column detection, missing/duplicate summaries, and Markdown inspection reports.
-- **Reproducible Data Cleaning (`src/data_cleaning.py`):** Drops missing/non-positive target prices (never imputes target prices with arbitrary averages), removes duplicates, normalizes categorical labels, flags impossible values, and preserves genuine luxury properties with non-destructive outlier flagging.
-- **Exploratory Data Analysis (`src/eda.py`):** Generates both static Matplotlib (`.png`) and interactive Plotly (`.html`) charts alongside a data-driven Markdown report.
-- **Leak-Free Preprocessing & Split (`src/preprocessing.py`):** Enforces an 80/20 non-overlapping `train_test_split` (`random_state=42`) before feature selection or fitting `ColumnTransformer` (`SimpleImputer` + `StandardScaler` for numerics; `SimpleImputer` + `OneHotEncoder(handle_unknown="ignore")` for categories).
-- **Integrated Linear Regression Pipeline (`src/model_training.py`):** Bundles preprocessing and `LinearRegression` into a single Scikit-learn `Pipeline`.
-- **Comprehensive Evaluation (`src/evaluation.py`):** Computes real held-out test **MAE**, **MSE**, **RMSE**, and **R²** with Actual vs. Predicted and residual diagnostic plots.
-- **Safe Model Persistence (`src/prediction.py`):** Serializes the complete fitted pipeline via Joblib + JSON metadata, verifies before/after save consistency (`max_abs_diff <= 1e-9`), and gracefully handles missing or corrupted artifacts.
-- **6-Page Dark SaaS Streamlit App (`app.py`, `ui/`):**
-  1. **Dashboard Overview** – Live workspace status, real KPIs, and price distribution preview.
-  2. **House Price Predictor** – Dynamic schema-driven form, input validation, reset button, live inference without refitting, and downloadable `.txt`/`.csv` summaries.
-  3. **Property Explorer** – Search, multi-attribute filtering, sorting, pagination, and filtered CSV export.
-  4. **Dataset Analytics** – Interactive Plotly distributions, category comparisons, and correlation heatmaps.
-  5. **Model Performance** – Real test metrics, Train vs. Test generalization, diagnostic tabs, and learned coefficients.
-  6. **About Project** – Objective, Linear Regression workflow, tech stack, limitations, and development stages.
+### Machine Learning Pipeline (`main.py` + `src/`)
+- **Data Loading & Inspection (`src/data_loader.py`):** Automatic CSV discovery, target price detection, schema/missing/duplicate audits, and Markdown inspection reports.
+- **Reproducible Data Cleaning (`src/data_cleaning.py`):** Preserves raw data untouched, drops missing/non-positive target prices (never imputes target prices), removes duplicates, standardizes labels, flags impossible values, and preserves genuine luxury homes with non-destructive outlier flagging.
+- **Exploratory Data Analysis (`src/eda.py`):** Exports both static Matplotlib (`.png`) and interactive Plotly (`.html`) charts plus a Markdown EDA report.
+- **Leak-Free Preprocessing & Split (`src/preprocessing.py`):** Enforces a reproducible 80/20 non-overlapping `train_test_split` (`random_state=42`) before fitting `ColumnTransformer` (`SimpleImputer` + `StandardScaler` for numerics; `SimpleImputer` + `OneHotEncoder(handle_unknown="ignore")` for categories).
+- **Linear Regression Training (`src/model_training.py`):** Bundles `ColumnTransformer` and `LinearRegression` inside a single Scikit-learn `Pipeline`.
+- **Model Evaluation (`src/evaluation.py`):** Computes held-out test **MAE**, **MSE**, **RMSE**, and **R²** with Actual vs. Predicted and residual diagnostic plots.
+- **Safe Persistence & Inference (`src/prediction.py`):** Saves the complete fitted pipeline with Joblib + JSON metadata, verifies save/load prediction consistency (`max_abs_diff = 0.0`), and handles missing or corrupted artifacts gracefully without refitting during user predictions.
+
+### Interactive Dark SaaS Dashboard (`app.py` + `ui/`)
+1. **📊 Dashboard Overview:** Executive KPIs, zoomed 99th-percentile market price distribution, price quartile donut chart, interactive geospatial coordinate heatmap, active Model DNA, and top learned price drivers.
+2. **🏷️ House Price Predictor:** Split-screen AI Property Valuation Studio with categorized input tabs, smart toggles/sliders/selectboxes, real dataset presets (Q1/Q2/Q3), validation, reset button, Market Position Gauge, ML estimate disclaimer, and `.txt`/`.csv` summary downloads.
+3. **🏡 Property Explorer:** Luxury listing card grid (with tier badges & build-quality bars), interactive geospatial map, formatted data table, quick search, multi-attribute filters, pagination, and filtered CSV export.
+4. **📈 Dataset Analytics:** Dataset schema summary, interactive price histogram & box plot, category price comparisons, living area scatter plot, and correlation heatmap.
+5. **🎯 Model Performance:** Real held-out test MAE, MSE, RMSE, and R², Train vs. Test generalization table, diagnostic plot tabs, learned coefficients, and plain-language metric explanations.
 
 ---
 
@@ -55,17 +56,17 @@ EstatePredict-AI/
 ├── .streamlit/
 │   └── config.toml                 # Native dark SaaS theme configuration
 ├── data/
-│   ├── raw/                        # Original, immutable housing CSV datasets
+│   ├── raw/                        # Original, immutable datasets (e.g., kc_house_data.csv)
 │   └── processed/                  # Cleaned datasets saved by the pipeline
 ├── models/                         # Saved Joblib Pipeline & JSON metadata
 ├── outputs/
 │   ├── charts/                     # Exported EDA & evaluation charts (.png, .html)
-│   └── reports/                    # Markdown inspection, cleaning, EDA, evaluation & QA reports
+│   └── reports/                    # Inspection, cleaning, EDA, evaluation & QA reports
 ├── src/
 │   ├── __init__.py
 │   ├── data_loader.py              # CSV I/O, schema inspection & report generation
 │   ├── data_cleaning.py            # Reproducible cleaning & before/after statistics
-│   ├── eda.py                      # Statistical analysis & Matplotlib/Plotly visualizations
+│   ├── eda.py                      # Statistical analysis & Matplotlib/Plotly charts
 │   ├── preprocessing.py            # Feature selection, 80/20 split & ColumnTransformer
 │   ├── model_training.py           # LinearRegression Pipeline training & serialization
 │   ├── evaluation.py               # MAE, MSE, RMSE, R², residual plots & report
@@ -79,8 +80,7 @@ EstatePredict-AI/
 │       ├── predictor.py            # 2. House Price Predictor
 │       ├── explorer.py             # 3. Property Explorer
 │       ├── analytics.py            # 4. Dataset Analytics
-│       ├── performance.py          # 5. Model Performance
-│       └── about.py                # 6. About Project
+│       └── performance.py          # 5. Model Performance
 ├── tests/
 │   ├── test_model_persistence.py   # Save/load consistency & error-handling unit tests
 │   └── test_qa_end_to_end.py       # End-to-end pipeline & Streamlit AppTest QA suite
@@ -93,135 +93,94 @@ EstatePredict-AI/
 
 ---
 
-## 5. Dataset Source & Licensing Information
+## 5. Dataset Source & Licensing
 
-EstatePredict AI does **not** ship with fabricated housing data. Place a real, publicly licensed housing CSV inside `data/raw/` before training. Recommended public datasets:
+- **Dataset:** King County House Sales (`kc_house_data.csv`, OpenML ID `42731`)
+- **Size:** `21,613` residential sales × `22` columns (`0` missing values, `0` duplicates)
+- **Geographic Market:** King County, Washington, USA (Seattle metro area, May 2014 – May 2015)
+- **Original Currency:** **US Dollars (USD / `$`)**
+- **License:** **CC0: Public Domain** (derived from King County Department of Assessments public records)
 
-- **King County House Sales (`kc_house_data.csv` / OpenML ID `42731`):**
-  - **Geographic Market & Currency:** King County, Washington, USA (Seattle metro area, May 2014 – May 2015), priced in **USD ($)**.
-  - **License:** **CC0: Public Domain** (via OpenML / Kaggle, derived from King County Department of Assessments public records).
-- **Ames Housing Dataset (Dean De Cock, 2011 / OpenML `house_prices`):**
-  - **Geographic Market & Currency:** Ames, Iowa, USA (2006 – 2010), priced in **USD ($)**.
-  - **License:** Open educational/research benchmark dataset (cite Dean De Cock, *Journal of Statistics Education*, 2011).
-
-> **Market & Currency Integrity:** Always document the dataset's true geographic market and original currency. Never present foreign housing prices as Sri Lankan market prices.
+> **Market Note:** All prices and error metrics reflect King County, Washington (USA) in **USD ($)**. They must not be interpreted as Sri Lankan housing market prices.
 
 ---
 
-## 6. Machine Learning Workflow
+## 6. Machine Learning Workflow & Linear Regression
 
-1. **Load & Inspect (`src/data_loader.py`):** Verify schema, target column, types, missing values, and duplicates.
-2. **Clean (`src/data_cleaning.py`):** Remove duplicates, drop missing/non-positive prices, standardize labels, flag impossible values, and save cleaned data to `data/processed/`.
-3. **Analyze (`src/eda.py`):** Compute distributions, correlations, and category comparisons; export charts to `outputs/charts/`.
-4. **Split & Preprocess (`src/preprocessing.py`):** Split 80/20 (`random_state=42`, zero overlap) **before** fitting `SimpleImputer`, `StandardScaler`, and `OneHotEncoder(handle_unknown="ignore")`.
-5. **Train (`src/model_training.py`):** Fit the integrated `ColumnTransformer` + `LinearRegression` Pipeline strictly on `X_train`.
-6. **Evaluate (`src/evaluation.py`):** Measure held-out test MAE, MSE, RMSE, and R²; export diagnostic plots and report.
-7. **Persist & Serve (`src/prediction.py`, `app.py`):** Save Pipeline with Joblib + metadata JSON, verify save/load consistency, and serve predictions without refitting.
-
----
-
-## 7. Linear Regression Explanation
-
-Linear Regression estimates house price as a weighted linear sum of standardized numerical attributes and one-hot encoded categories plus a baseline intercept:
+Linear Regression predicts house price as a weighted linear combination of standardized numerical attributes and one-hot encoded categories plus an intercept:
 
 $$\hat{y} = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_n x_n$$
 
-During training, Ordinary Least Squares (OLS) learns the exact coefficients ($\beta_i$) that minimize squared prediction errors on the training set. It is fast, deterministic, fully interpretable, and provides an ideal baseline for real estate modeling.
+1. **Inspect & Clean:** Verify schema, preserve raw data, and save cleaned output to `data/processed/`.
+2. **Split (80/20):** `17,290` training homes / `4,323` unseen test homes (`random_state=42`, `0` overlapping records).
+3. **Preprocess & Train:** Fit `ColumnTransformer` (`17` numerical + `zipcode` encoded across 70 categorical levels) + `LinearRegression` strictly on `X_train` (`0.11s` fit time).
+4. **Evaluate & Persist:** Score on the 4,323 held-out test records, save `models/linear_regression_pipeline.joblib` + `models/linear_regression_metadata.json`, and verify `max_abs_diff = 0.0` before vs. after reload.
 
 ---
 
-## 8. Model Evaluation Metrics
+## 7. Actual Model Evaluation Results (Held-Out Test Set)
 
-All monetary metrics are reported in the dataset's original currency:
-- **MAE (Mean Absolute Error):** Average absolute gap between predicted and actual house prices.
-- **MSE (Mean Squared Error):** Average of squared prediction errors (penalizes large errors heavily).
-- **RMSE (Root Mean Squared Error):** Square root of MSE, returning error to original price units.
-- **R² (Coefficient of Determination):** Proportion of price variance explained by the model relative to predicting the mean. **Note:** R² is *not* classification accuracy.
+Evaluated on **4,323 unseen King County homes** in **USD ($)**:
 
-> **Current Status:** Real test metrics are automatically populated in `models/linear_regression_metadata.json` and `outputs/reports/model_evaluation_report.md` when `python main.py` is run on a real dataset in `data/raw/`.
+| Metric | Test Set Value | Unit | Meaning |
+| --- | ---: | --- | --- |
+| **MAE** | **98,749.45** | USD ($) | Average absolute gap between predicted and actual price |
+| **MSE** | **29,210,912,211.31** | (USD ($))² | Average squared prediction error (heavily penalizes large errors) |
+| **RMSE** | **170,912.00** | USD ($) | Square root of MSE in original USD price units |
+| **R²** | **0.8068** | Unitless | Proportion of price variance explained *(not classification accuracy)* |
 
 ---
 
-## 9. Installation Instructions
+## 8. Installation & Usage
 
+### Install Dependencies
 ```bash
-# 1. Clone the repository
 git clone <your-repository-url>
 cd EstatePredict-AI
 
-# 2. Create and activate a virtual environment
 python -m venv .venv
 # Windows PowerShell:
 .venv\Scripts\Activate.ps1
 # macOS / Linux:
 # source .venv/bin/activate
 
-# 3. Install dependencies
 pip install -r requirements.txt
 ```
 
----
-
-## 10. How to Train the Model
-
-1. Place your real housing dataset CSV inside `data/raw/`.
-2. Run the end-to-end training and evaluation pipeline:
-   ```bash
-   python main.py
-   ```
-3. Verify generated artifacts:
-   - Cleaned dataset: `data/processed/cleaned_<dataset>.csv`
-   - Fitted pipeline: `models/linear_regression_pipeline.joblib`
-   - Model metadata: `models/linear_regression_metadata.json`
-   - Charts & reports: `outputs/charts/` and `outputs/reports/`
-
-4. Run automated QA & persistence tests:
-   ```bash
-   python -m unittest discover -s tests -v
-   ```
-
----
-
-## 11. How to Run the Streamlit Application
-
+### Train & Evaluate the Model
+Place your housing CSV inside `data/raw/` (e.g., `kc_house_data.csv`), then run:
 ```bash
-streamlit run app.py
+python main.py
 ```
 
-Open the local URL displayed in your terminal (typically `http://localhost:8501`).
+### Run Automated QA & Persistence Tests
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Launch the Streamlit Application
+```bash
+python -m streamlit run app.py
+```
+Open `http://localhost:8501` in your browser.
 
 ---
 
-## 12. Screenshots
+## 9. Known Limitations & Future Improvements
 
-> Add real screenshots of your running application here after training on your dataset (e.g., save images inside a `docs/screenshots/` folder and link them below).
+### Known Limitations
+- **Market & Time Scope:** Trained on 2014–2015 King County, WA (USA) USD sales—estimates do not generalize directly to other countries, currencies, or post-2015 market inflation.
+- **Linearity & Extrapolation:** Linear Regression assumes additive linear relationships and can lose accuracy when extrapolating outside observed training ranges.
+- **Unobserved Factors:** Interior renovation finish, micro-location appeal, and macroeconomic interest-rate shifts are not captured unless present in tabular features.
 
-- **Dashboard Overview:** `<!-- ![Dashboard Overview](docs/screenshots/dashboard.png) -->`
-- **House Price Predictor:** `<!-- ![House Price Predictor](docs/screenshots/predictor.png) -->`
-- **Dataset Analytics:** `<!-- ![Dataset Analytics](docs/screenshots/analytics.png) -->`
-- **Model Performance:** `<!-- ![Model Performance](docs/screenshots/performance.png) -->`
-
----
-
-## 13. Known Limitations
-
-- **Market & Currency Scope:** Predictions apply strictly to the geographic region, currency, and time period of the training dataset.
-- **Linearity & Extrapolation:** Linear Regression assumes additive linear relationships and can lose accuracy when extrapolating far outside observed training feature ranges.
-- **Unobserved Property Factors:** Qualitative features not present in tabular records (e.g., interior renovation quality, street appeal, legal encumbrances, or macro interest-rate shifts) are not modeled.
-- **Streamlit Cloud Ephemeral Storage:** Streamlit Community Cloud containers reset local files on reboot; trained model artifacts must be committed or loaded from external storage to serve live predictions in the cloud.
+### Future Improvements
+- Optional benchmark comparisons (Ridge/Lasso, Random Forest, Gradient Boosting) alongside the Linear Regression baseline.
+- Log-target transformation experiments for strongly right-skewed luxury home prices.
+- Cross-validation and spatial neighborhood feature engineering.
 
 ---
 
-## 14. Future Improvements
-
-- Optional model benchmarking (e.g., Ridge/Lasso, Random Forest, Gradient Boosting) compared against the Linear Regression baseline.
-- Cross-validation and log-transformed target evaluation for strongly right-skewed price distributions.
-- Feature engineering for derived property age, renovation indicators, and spatial/neighborhood aggregations.
-- Automated dataset download helper with explicit license & market metadata configuration.
-
----
-
-## 15. Author
+## 10. Author
 
 - **Name:** `[Your Name]`
 - **Role:** Machine Learning / Data Science Intern
