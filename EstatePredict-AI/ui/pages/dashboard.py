@@ -320,26 +320,31 @@ def render(model_status: Dict[str, Any]) -> None:
         if df is not None and target_col and target_col in df.columns:
             lat_col, lon_col = _find_lat_lon_columns(df)
             if lat_col and lon_col:
-                map_df = df[[lat_col, lon_col, target_col]].dropna()
-                if len(map_df) > 2500:
-                    map_df = map_df.sample(n=2500, random_state=42)
-                # Cap color scale at 95th percentile so luxury outliers don't wash out color gradients
+                hover_cols = [c for c in (roles.get("location"), roles.get("bedrooms"), roles.get("living_area")) if c and c in df.columns]
+                map_cols = list(dict.fromkeys([lat_col, lon_col, target_col] + hover_cols))
+                map_df = df[map_cols].dropna(subset=[lat_col, lon_col, target_col])
+                if len(map_df) > 3000:
+                    map_df = map_df.sample(n=3000, random_state=42)
+                # Cap color scale at 95th percentile so luxury outliers don't wash out gradients
                 cmax = float(np.percentile(map_df[target_col], 95))
 
-                fig_map = px.scatter_map(
+                fig_map = px.scatter(
                     map_df,
-                    lat=lat_col,
-                    lon=lon_col,
+                    x=lon_col,
+                    y=lat_col,
                     color=target_col,
+                    hover_data=hover_cols,
                     color_continuous_scale=["#22D3EE", "#6366F1", "#8B5CF6", "#EC4899"],
                     range_color=[float(map_df[target_col].min()), cmax],
-                    zoom=9.2,
-                    opacity=0.72,
+                    opacity=0.78,
                     title=f"Geospatial Price Heatmap (Sample of {len(map_df):,} Homes • {currency})",
-                    map_style="carto-darkmatter",
+                    labels={lon_col: "Longitude", lat_col: "Latitude", target_col: f"Price ({currency})"},
                 )
-                fig_map.update_traces(marker={"size": 6})
-                fig_map.update_layout(height=430, margin={"l": 0, "r": 0, "t": 44, "b": 0})
+                fig_map.update_traces(marker={"size": 5})
+                fig_map.update_layout(
+                    height=430,
+                    yaxis={"scaleanchor": "x", "scaleratio": 1.45},
+                )
                 apply_dark_plotly_theme(fig_map)
                 st.plotly_chart(fig_map, width="stretch")
             elif roles.get("location"):

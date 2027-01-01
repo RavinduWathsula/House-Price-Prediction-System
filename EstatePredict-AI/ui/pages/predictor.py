@@ -334,7 +334,7 @@ def _render_feature_widget(
             key=f"sld_{col_name}_{nonce}",
         )
 
-    if prof["is_integer"]:
+    if prof["is_integer"] or "bath" in col_name.lower():
         return st.number_input(
             label=label,
             value=int(round(default_num)),

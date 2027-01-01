@@ -254,13 +254,18 @@ def render(model_status: Dict[str, Any]) -> None:
 
         f_col1, f_col2 = st.columns(2, gap="medium")
         if target_col and not all_prices.empty and all_prices.min() < all_prices.max():
-            min_p, max_p = float(all_prices.min()), float(all_prices.max())
+            min_p = int(math.floor(float(all_prices.min())))
+            max_p = int(math.ceil(float(all_prices.max())))
+            price_span = max_p - min_p
+            price_step = 10000 if price_span >= 200000 else (1000 if price_span >= 10000 else 1)
             with f_col1:
                 price_range = st.slider(
                     f"Price Range ({currency})",
                     min_value=min_p,
                     max_value=max_p,
                     value=(min_p, max_p),
+                    step=price_step,
+                    format="$%d" if "USD" in currency else "%d",
                     key=f"explorer_price_{nonce}",
                 )
                 filtered_df = filtered_df[
@@ -293,15 +298,39 @@ def render(model_status: Dict[str, Any]) -> None:
                 series = pd.to_numeric(df[feat_col], errors="coerce").dropna()
                 if series.empty or series.min() >= series.max():
                     continue
-                f_min, f_max = float(series.min()), float(series.max())
+                arr = series.to_numpy(dtype=float)
+                is_int_col = bool(
+                    np.all(np.isclose(arr, np.round(arr)))
+                    or "bath" in feat_col.lower()
+                    or "bed" in feat_col.lower()
+                )
                 with attr_cols[idx]:
-                    chosen = st.slider(
-                        _format_label(feat_col),
-                        min_value=f_min,
-                        max_value=f_max,
-                        value=(f_min, f_max),
-                        key=f"explorer_attr_{feat_col}_{nonce}",
-                    )
+                    if is_int_col:
+                        i_min = int(math.floor(float(np.min(arr))))
+                        i_max = int(math.ceil(float(np.max(arr))))
+                        span = i_max - i_min
+                        i_step = 50 if span >= 2000 else (10 if span >= 200 else 1)
+                        chosen = st.slider(
+                            _format_label(feat_col),
+                            min_value=i_min,
+                            max_value=i_max,
+                            value=(i_min, i_max),
+                            step=i_step,
+                            format="%d",
+                            key=f"explorer_attr_{feat_col}_{nonce}",
+                        )
+                    else:
+                        f_min, f_max = float(np.min(arr)), float(np.max(arr))
+                        f_step = 0.5
+                        chosen = st.slider(
+                            _format_label(feat_col),
+                            min_value=f_min,
+                            max_value=f_max,
+                            value=(f_min, f_max),
+                            step=f_step,
+                            format="%.1f",
+                            key=f"explorer_attr_{feat_col}_{nonce}",
+                        )
                     filtered_df = filtered_df[
                         (pd.to_numeric(filtered_df[feat_col], errors="coerce") >= chosen[0])
                         & (pd.to_numeric(filtered_df[feat_col], errors="coerce") <= chosen[1])
@@ -448,21 +477,23 @@ def render(model_status: Dict[str, Any]) -> None:
                 st.caption("Showing a representative sample of 2,500 filtered homes for smooth interactive map performance.")
 
             cmax = float(np.percentile(map_df[target_col], 95)) if not map_df.empty else 1.0
-            fig_map = px.scatter_map(
+            fig_map = px.scatter(
                 map_df,
-                lat=lat_col,
-                lon=lon_col,
+                x=lon_col,
+                y=lat_col,
                 color=target_col,
                 hover_data=hover_cols,
                 color_continuous_scale=["#22D3EE", "#6366F1", "#8B5CF6", "#EC4899"],
                 range_color=[float(map_df[target_col].min()), cmax],
-                zoom=9.2,
-                opacity=0.75,
-                title=f"Filtered Listings Map ({len(map_df):,} homes • {currency})",
-                map_style="carto-darkmatter",
+                opacity=0.78,
+                title=f"Filtered Listings Geospatial Map ({len(map_df):,} homes • {currency})",
+                labels={lon_col: "Longitude", lat_col: "Latitude", target_col: f"Price ({currency})"},
             )
-            fig_map.update_traces(marker={"size": 7})
-            fig_map.update_layout(height=540, margin={"l": 0, "r": 0, "t": 44, "b": 0})
+            fig_map.update_traces(marker={"size": 6})
+            fig_map.update_layout(
+                height=540,
+                yaxis={"scaleanchor": "x", "scaleratio": 1.45},
+            )
             apply_dark_plotly_theme(fig_map)
             st.plotly_chart(fig_map, width="stretch")
 
